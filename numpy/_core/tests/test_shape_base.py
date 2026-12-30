@@ -314,6 +314,20 @@ class TestConcatenate:
             # before the length check, so call the implementation directly
             np.concatenate._implementation(HugeSequence())
 
+    @pytest.mark.parametrize("axis", [0, None])
+    def test_concatenate_overlapping_out(self, axis):
+        # gh-33894: writing the first half must not change the second input.
+        a = np.arange(8)
+        result = np.concatenate((a[4:], a[:4]), axis=axis, out=a)
+        assert result is a
+        assert_array_equal(result, [4, 5, 6, 7, 0, 1, 2, 3])
+
+    def test_stack_overlapping_out(self):
+        a = np.arange(8).reshape(2, 4)
+        expected = a[::-1].copy()
+        np.stack((a[1], a[0]), out=a)
+        assert_array_equal(a, expected)
+
     def test_concatenate_axis_None(self):
         a = np.arange(4, dtype=np.float64).reshape((2, 2))
         b = list(range(3))

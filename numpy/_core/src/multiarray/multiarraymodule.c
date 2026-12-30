@@ -720,6 +720,21 @@ PyArray_ConcatenateInto(PyObject *op,
         Py_DECREF(item);
     }
 
+    /* An earlier write to out can change a later input before it is read.
+     * Snapshot overlapping inputs before copying any of the pieces. */
+    if (ret != NULL) {
+        for (iarrays = 0; iarrays < narrays; ++iarrays) {
+            if (arrays_overlap(ret, arrays[iarrays])) {
+                PyArrayObject *copy = (PyArrayObject *)PyArray_NewCopy(
+                        arrays[iarrays], NPY_KEEPORDER);
+                if (copy == NULL) {
+                    goto fail;
+                }
+                Py_SETREF(arrays[iarrays], copy);
+            }
+        }
+    }
+
     if (axis == NPY_RAVEL_AXIS) {
         ret = PyArray_ConcatenateFlattenedArrays(
                 narrays, arrays, NPY_CORDER, op, ret, dtype,
